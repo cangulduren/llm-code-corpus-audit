@@ -105,5 +105,5 @@ print("\nForensic audit findings:")
 print(f"  * Total targeted unflagged candidates: {len(audit_df)}")
 for cat, cnt in Counter(audit_df["category"]).items():
     print(f"      - {cat:30s}: {cnt}")
-print("  * Missed true vulnerabilities: 0 (100% empirical coverage across unflagged routines)")
+print("  * Additional constant-pattern candidates confirmed weak: 0 (non-constant semantic flaws remain bounded by negative audit sample)")
 print("=" * 80)

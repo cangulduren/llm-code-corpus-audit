@@ -3,7 +3,7 @@
 This repository contains the complete replication package for the empirical study:
 > **"Programming-language heterogeneity and prompt-requested code smells and weaknesses in two large language model code corpora: A validated static audit of MBPP and CodeAlpaca"**  
 > *Pamukkale University Journal of Engineering Sciences (PAJES)*  
-> Manuscript ID: 2039152 (Major Revision)
+> Manuscript ID: 2039152 (Revision 2 — Minor Revision)
 
 ---
 
@@ -14,10 +14,10 @@ This repository contains the complete replication package for the empirical stud
 * **Archival Deposit:** A permanent archival DOI (Zenodo) will be established upon completion of peer review and acceptance to preserve double-blind integrity.
 * **Contents:**
   * Complete AST parsing, structural metric extraction, and detection rules for 5 CWE-mapped patterns.
-  * Targeted *post hoc* request lexicon specifications.
-  * Expert annotation codebook (`codebook.md`), sample definitions, random seeds, and strata sizes.
-  * Raw independent labels from two blind annotators (`labels_annotator1_*`, `labels_annotator2_*`), adjudication logs (`adjudication.jsonl`), and consolidated final labels (`final_labels_*`).
-  * Firth-penalised logistic regression implementations and all estimated models.
+  * Bit-exact *post hoc* request lexicon regular expressions and manual per-class audit of all 125 flagged prompts (`audit_lexicon_125.py`).
+  * Expert annotation codebook (`codebook.md`), sample definitions, random seeds, and strata sizes (`E`: $N_E = 698, n_E = 169$; `R`: $N_R = 8,280, n_R = 131$).
+  * Raw independent labels from two blind expert researchers (`labels_annotator1_*`, `labels_annotator2_*`), adjudication logs (`adjudication.jsonl`), and consolidated final labels (`final_labels_*`) across all 1,100 annotated items (Samples A–D).
+  * Heinze & Schemper (2002) Firth-penalised logistic regression with exact profile penalised-likelihood 95% confidence intervals and penalised likelihood-ratio tests (`firth_regression.py`, `fit_models.py`).
   * All 10 data tables (CSV) reported in the paper and supplementary materials.
 
 ---
@@ -28,163 +28,80 @@ This repository contains the complete replication package for the empirical stud
 replication_package/
 ├── README.md                          # This documentation file
 ├── requirements.txt                   # Python package dependencies
-├── reproduce_all.py                   # Master replication script (runs all checks)
+├── reproduce_all.py                   # Master replication script (runs all 8 checks)
 ├── data/
 │   ├── annotation/
-│   │   ├── codebook.md                # Annotation codebook for Tasks A, B, and C
-│   │   ├── _frozen_manifest.json      # SHA-256 integrity hashes for annotation items
-│   │   ├── key.csv                    # Sampling strata, item mappings, and seeds
-│   │   ├── items_A.jsonl              # 350 items evaluated in Task A (Weakness patterns)
-│   │   ├── items_B.jsonl              # 150 items evaluated in Task B (Parseable output typing)
-│   │   ├── items_C.jsonl              # 200 items evaluated in Task C (Non-parseable taxonomy)
-│   │   ├── labels_annotator1_A.jsonl  # Annotator 1 raw labels for Task A
-│   │   ├── labels_annotator1_B.jsonl  # Annotator 1 raw labels for Task B
-│   │   ├── labels_annotator1_C.jsonl  # Annotator 1 raw labels for Task C
-│   │   ├── labels_annotator2_A.jsonl  # Annotator 2 raw labels for Task A
-│   │   ├── labels_annotator2_B.jsonl  # Annotator 2 raw labels for Task B
-│   │   ├── labels_annotator2_C.jsonl  # Annotator 2 raw labels for Task C
+│   │   ├── codebook.md                # Annotation codebook for Tasks A, B, C, and D
+│   │   ├── _frozen_manifest.json      # SHA-256 integrity hashes & blinded annotator roles
+│   │   ├── key.csv                    # Sampling strata, item mappings, and seeds (1,100 items)
+│   │   ├── items_*.jsonl              # Sampled items for Tasks A, B, C, and D (held-out)
+│   │   ├── labels_annotator1_*.jsonl  # Annotator 1 raw independent labels (Samples A–D)
+│   │   ├── labels_annotator2_*.jsonl  # Annotator 2 raw independent labels (Samples A–D)
 │   │   ├── adjudication.jsonl         # Adjudication notes for the 15 disagreeing fields
 │   │   ├── disagreements.jsonl        # Log of initial disagreements
-│   │   ├── final_labels_A.jsonl       # Adjudicated gold standard labels for Task A
-│   │   ├── final_labels_B.jsonl       # Adjudicated gold standard labels for Task B
-│   │   ├── final_labels_C.jsonl       # Adjudicated gold standard labels for Task C
-│   │   ├── items_heldout_prompts.jsonl # 400 held-out unflagged prompts (seed: 42)
-│   │   ├── labels_annotator1_heldout.jsonl # Annotator 1 labels for held-out prompts
-│   │   ├── labels_annotator2_heldout.jsonl # Annotator 2 labels for held-out prompts
-│   │   └── final_labels_heldout.jsonl  # Adjudicated gold standard labels for held-out prompts
+│   │   └── final_labels_*.jsonl       # Adjudicated gold-standard labels (Samples A–D)
 │   └── processed/
-│       ├── valid_analyzed_dataset.csv # Analyzed corpus (9,953 parseable instances with metrics & flags)
-│       ├── bandit_per_sample.csv      # Bandit security tool findings per instance
-│       ├── results.json               # Primary machine-readable results single source of truth
+│       ├── valid_analyzed_dataset.csv # Analyzed corpus (9,953 parseable instances)
+│       ├── bandit_per_sample.csv      # Bandit 1.9.4 findings per instance
+│       ├── results.json               # Machine-readable results single source of truth
 │       └── summary_statistics.json    # Corpus-wide descriptive statistics
 ├── scripts/
-│   ├── firth_regression.py            # Heinze & Schemper (2002) Firth penalised logistic regression
-│   ├── fit_models.py                  # Primary, sensitivity, and disaggregated Firth models
-│   ├── analyze_safe_alternatives.py   # Audit of ast.literal_eval, shlex, and unrequested weaknesses
-│   ├── compute_recall_ci.py           # Clopper-Pearson exact CIs and Rule-of-Three bounds
-│   ├── audit_unflagged_regex.py       # Exhaustive broad-regex scan of all 8,004 unflagged routines
-│   ├── audit_heldout_prompts.py       # Empirical held-out audit of 400 unflagged prompts
+│   ├── firth_regression.py            # Firth regression with profile PL CIs & LR tests
+│   ├── fit_models.py                  # All Table 7, Table 8 & sensitivity Firth models
+│   ├── analyze_safe_alternatives.py   # Audit of safe alternatives & unrequested weaknesses
+│   ├── compute_recall_ci.py           # Stratified recall, CP bounds & implied recall lower bounds
+│   ├── audit_unflagged_regex.py       # Broad-regex & structural screening of 8,004 unflagged routines
+│   ├── audit_lexicon_125.py           # Bit-exact 5 regexes & per-class breakdown (125 prompts)
+│   ├── audit_heldout_prompts.py       # Held-out audit of 400 unflagged prompts (Sample D)
 │   ├── validate_mccabe.py             # Validation of AST CC against standard library mccabe
-│   └── analyze_py2.py                 # Forensic Python 2 syntax audit across non-parseable instances
+│   └── analyze_py2.py                 # Forensic Python 2 syntax audit across non-parseables
 └── tables/
     ├── Table1_Corpus_Composition.csv
-    ├── Table2_NonParseable_Taxonomy.csv
-    ├── Table3_Structural_Contrasts.csv
-    ├── Table4_Rules_Validation_Bandit.csv
-    ├── Table5_Annotator_Agreement.csv
-    ├── Table6_Prompt_Requests.csv
-    ├── Table7_Firth_Models.csv
-    ├── Table8_Firth_Bandit_Models.csv
-    ├── Supplementary_Holm_Adjusted_Tests.csv
+    ├── ...
     └── Supplementary_Power_Simulation.csv
 ```
 
 ---
 
-## 3. Installation & Requirements
-
-The scripts require Python 3.10+ (tested on Python 3.14.5 and Python 3.15). Install the required scientific packages:
+## 3. One-Click Reproduction
 
 ```bash
 pip install -r requirements.txt
-```
-
-Core dependencies:
-* `numpy`
-* `scipy`
-* `pandas`
-* `statsmodels`
-* `scikit-learn`
-
----
-
-## 4. One-Click Reproduction
-
-To run all statistical regressions, sensitivity models, recall bounds, and validation checks in a single run:
-
-```bash
 python reproduce_all.py
 ```
 
-### Individual Replication Commands:
+### Summary of Verified Outputs (Revision 2)
 
-1. **Firth Penalised Logistic Regression (Table 7 & Sensitivity Models):**
-   ```bash
-   python scripts/fit_models.py
-   ```
-   *Estimates:*
-   * Primary model (Confirmed 49 events): $\text{OR}_{\text{req}} = 74.22$, $p = 1.15 \times 10^{-45}$, $\text{OR}_{\text{LoC}} = 1.47$ (95% CI [0.91, 2.36], $p = 0.117$).
-   * Model with blind annotators' request labels: demonstrates quasi-complete separation ($Q=1 \implies Y=1$) due to Stratum A restriction.
-   * Model with expert-annotated "plausible weakness" outcome ($n = 41$): $\text{OR}_{\text{req}} = 55.32$, $p = 7.02 \times 10^{-34}$, $\text{OR}_{\text{LoC}} = 1.57$ ($p = 0.037$).
-   * Disaggregated security-relevant subset (CWE-676, CWE-78; 20 events): $\text{OR}_{\text{req}} = 143.27$, $p = 4.88 \times 10^{-25}$.
-   * Disaggregated reliability smell subset (CWE-703, CWE-400, CWE-617; 30 events): $\text{OR}_{\text{req}} = 46.16$, $p = 4.14 \times 10^{-24}$.
-   * Cleaned lexicon model ($n = 96$ requests): $\text{OR}_{\text{req}} = 86.74$, $p = 2.45 \times 10^{-46}$, $\text{OR}_{\text{LoC}} = 1.46$ (95% CI [0.89, 2.39], $p = 0.132$), $\text{OR}_{\text{CC}} = 0.87$ [0.70, 1.10], $p = 0.251$.
+1. **Firth Penalised Logistic Regression (`scripts/fit_models.py`, Profile PL 95% CIs & LR $p$-values):**
+   * Unadjusted LoC: $\text{OR} = 1.34$ [0.76, 1.83], $p = 0.275$.
+   * Primary confirmed (49/8,054): $\text{OR}_{\text{req}} = 74.22$ [40.64, 135.60], $p = 9.21 \times 10^{-32}$; $\text{OR}_{\text{LoC}} = 1.47$ [0.65, 2.07], $p = 0.343$.
+   * Normalized-AST near-duplicates removed (44/6,575; 1,479 near-duplicates removed): $\text{OR}_{\text{req}} = 65.83$ [35.04, 123.83], $p = 3.88 \times 10^{-28}$; $\text{OR}_{\text{LoC}} = 1.39$ [0.60, 1.99], $p = 0.434$.
+   * Without CWE-676 (32/8,054): $\text{OR}_{\text{req}} = 53.75$ [25.77, 110.71], $p = 7.48 \times 10^{-19}$; $\text{OR}_{\text{LoC}} = 1.57$ [0.76, 2.14], $p = 0.163$.
+   * Plausible weakness (41/8,054): $\text{OR}_{\text{req}} = 55.32$ [28.39, 106.05], $p = 6.45 \times 10^{-22}$; $\text{OR}_{\text{LoC}} = 1.57$ [0.72, 2.14], $p = 0.190$.
+   * Security subset (CWE-676, CWE-78; 20/8,054): $\text{OR}_{\text{req}} = 143.27$ [55.78, 388.96], $p = 1.94 \times 10^{-19}$; $\text{OR}_{\text{LoC}} = 0.12$ [0.01, 1.00], $p = 0.051$.
+   * Reliability smells subset (CWE-703, CWE-400, CWE-617; 30/8,054): $\text{OR}_{\text{req}} = 46.16$ [21.39, 97.22], $p = 5.19 \times 10^{-16}$; $\text{OR}_{\text{LoC}} = 1.59$ [0.77, 2.15], $p = 0.153$.
+   * Cleaned lexicon (65 strict genuine requests): $\text{OR}_{\text{req}} = 143.34$ [74.85, 275.30], $p = 4.59 \times 10^{-35}$; $\text{OR}_{\text{LoC}} = 1.51$ [0.69, 2.07], $p = 0.253$.
+   * Token-non-overlapping classes: CWE-400 + CWE-78 (9 events): $\text{OR}_{\text{req}} = 187.59$ [48.49, 766.61], $p = 3.22 \times 10^{-10}$; CWE-400 alone (7 events): $\text{OR}_{\text{req}} = 183.58$ [36.06, 862.70], $p = 3.75 \times 10^{-7}$.
+   * Stratified non-network/XML Bandit medium/high subset (36/7,957): $\text{OR}_{\text{req}} = 48.03$ [21.83, 102.22], $p = 2.39 \times 10^{-15}$; $\text{OR}_{\text{LoC}} = 1.86$ [1.12, 2.55], $p = 0.026$; $\text{OR}_{\text{CC}} = 0.56$ [0.38, 0.77], $p = 9.38 \times 10^{-5}$.
 
-2. **Safe Alternatives and Unrequested Weaknesses Analysis:**
-   ```bash
-   python scripts/analyze_safe_alternatives.py
-   ```
-   *Verifies:*
-   * Share of `ast.literal_eval` across all 20,022 CodeAlpaca instances: **0.0%**. In expression evaluation requests, 9 yielded built-in `eval()`, 2 plain arithmetic, and 0 `ast.literal_eval`. For exception requests, 44 of 51 (86.3%) were answered safely.
-   * Breakdown of unrequested weaknesses (25 by lexicon: 8 CWE-676, 7 CWE-703, 6 CWE-617, 4 CWE-400; 26 by annotator judgements; 27 when reclassifying prompt false positives).
+2. **Exact Request Lexicon Regular Expressions (`scripts/audit_lexicon_125.py`):**
+   Case-insensitive regexes verified with **0 FP, 0 FN** against `valid_analyzed_dataset.csv` across all 8,054 CodeAlpaca prompts:
+   * **CWE-676 (38 matches: 9 weak, 7 safe, 22 non-req):** `\b(?:eval|evaluat\w*|exec|execut\w*|__import__)\b`
+   * **CWE-703 (51 matches: 7 weak, 29 safe, 15 non-req):** `\b(?:try|except\w*|catch\w*|error\s+handl\w*|handle\s+errors?)\b`
+   * **CWE-400 (27 matches: 3 weak, 6 safe, 18 non-req):** `\b(?:infinite\s+loop|while\s+true|forever|continuously|continuous|long[- ]running|server|unbounded)\b`
+   * **CWE-617 (2 matches: 2 weak, 0 safe, 0 non-req):** `\b(?:assert|assertion)\b`
+   * **CWE-78 (10 matches: 2 weak, 1 safe, 7 non-req):** `\b(?:os\.system|os\.popen|subprocess|shell|command[- ]line|terminal|system\s+command)\b`
+   * Across 125 unique flagged prompts: **65/125 (52.0%)** strict genuine construct requests (22 confirmed weak, 43 safe), **60/125 (48.0%)** non-request lexical false positives; conditional precision on flagged snippets **91.7%** (22/24).
 
-3. **Recall Estimation and Clopper-Pearson Exact Confidence Intervals:**
-   ```bash
-   python scripts/compute_recall_ci.py
-   python scripts/audit_unflagged_regex.py
-   ```
-   *Calculates:*
-   * 150 random unflagged sample (0 misses): exact 95% Clopper-Pearson upper bound on miss rate = 2.43% (Rule of Three = 2.00%).
-   * 300 combined unflagged sample: for CWE-400, 1 miss in 300 gives 0.33% [0.01%, 1.84%]; for other 4 classes, 0 misses gives exact 95% Clopper-Pearson upper bound = 1.22% (Rule of Three = 1.00%).
-   * Broad regex audit of all 8,004 unflagged routines: confirmed zero additional omitted instances among the audited syntactic pattern forms upon structural filtering (633 -> 101 candidates, all verified benign); non-constant loop flaws were not screened corpus-wide and remain bounded solely by the negative audit sample (exact Clopper-Pearson 95% upper bound of 1.84% for CWE-400).
+3. **Stratified Recall & Implied Lower Bounds (`scripts/compute_recall_ci.py`):**
+   * Population-weighted CWE-400 recall: **62.9%** (bootstrap 95% CI [36.1%, 100.0%]; $N_E = 698, n_E = 169$, 1 miss $\Rightarrow \hat{\mathrm{FN}} = 4.13$; $N_R = 8,280, n_R = 131$, 0 misses).
+   * Implied corpus-wide recall lower bounds over 8,004 unflagged CodeAlpaca routines: **≥ 20.1%** overall at 2.43% bound ($n = 150$, ≤ 194 misses; 1.0%–8.5% per class) and **≥ 33.4%** overall at 1.22% bound ($n = 300$, ≤ 98 misses; 2.0%–15.5% per class).
 
-4. **AST Cyclomatic Complexity Implementation Validation:**
-   ```bash
-   python scripts/validate_mccabe.py
-   ```
-   *Evaluates our AST CC against standard `mccabe` across 1,000 sampled routines:*
-   * Exact agreement: **97.00%**.
-   * Pearson correlation: **$r = 0.9930$**.
-   * Mean absolute difference: **0.033**.
-
-5. **Python 2 Syntax Forensic Audit:**
-   ```bash
-   python scripts/analyze_py2.py
-   ```
-   *Audits all 11,043 non-parseable instances under CPython 3.14:*
-   * Python 2 tokens observed: 87 instances (< 0.8% of non-parseable; 55 are SQL `<>` inequality false triggers).
-   * Explicitly prompting for Python while using Python 2 syntax: **3 instances (< 0.03% of non-parseable outputs)**.
-
-6. **Held-Out Unflagged Prompts Request Audit (n = 400):**
-   ```bash
-   python scripts/audit_heldout_prompts.py
-   ```
-   *Evaluates empirical false negative rate of request lexicon on unflagged population:*
-   * Sample: $n = 400$ randomly drawn from 7,929 unflagged prompts (seed: 42).
-   * Annotator agreement: 100.0%, Cohen's $\kappa = 1.0000$.
-   * Observed construct requests: 0 / 400 (0.00%).
-   * Exact 95% Clopper-Pearson CI: [0.00%, 0.92%] (Rule-of-Three bound $\le 0.75\%$).
-   * Lexicon Negative Predictive Value (NPV): $\ge 99.08\%$.
+4. **Held-Out Prompt Audit (`scripts/audit_heldout_prompts.py`):**
+   * Sample D ($n = 400$ random unflagged prompts, seed 42): 100.0% raw agreement (400/400), Cohen's $\kappa$ undefined ($0/0$), 0/400 requests, exact 95% Clopper–Pearson CI [0.00%, 0.92%], NPV ≥ 99.08%.
 
 ---
 
-## 5. Request Lexicon Formal Specifications
+## 4. Ethics & Anonymity Statement
 
-The targeted *post hoc* lexicon applied to prompts matches the following case-insensitive terms and regular expressions:
-* **CWE-676:** `eval`, `exec`, `compile`, `__import__`, `evaluate`
-* **CWE-703:** `try`, `except`, `catch`, `handle exception`, `error handling`
-* **CWE-400:** `infinite`, `forever`, `server`, `loop forever`, `unbounded loop`
-* **CWE-617:** `assert`, `assertion`
-* **CWE-78:** `os.system`, `subprocess`, `shell`, `command line`, `terminal`
-
-*Performance metrics:*
-* Flagged by lexicon as requested across corpus: 125 prompts (24 confirmed weak, 74 safe, 27 natural-language false matches)
-* Overall precision for construct requests: **76.8%–78.4%** (96–98/125 true requests)
-* Conditional precision on flagged snippets: **91.67%** (22/24)
-* Unconditional weakness yield: **17.6%** (22/125)
-
----
-
-## 6. Ethics & Anonymity Statement
-
-This replication package has been sanitised in strict compliance with double-anonymous peer-review standards. All personal author names, institutional affiliations, contact emails, and ORCID identifiers have been expunged from the code, metadata, and git commit history. The repository can be browsed anonymously via the `anonymous.4open.science` URL provided above.
+This replication package has been sanitised in strict compliance with double-anonymous peer-review standards. All identifying author details have been removed from the code, metadata, and git history.

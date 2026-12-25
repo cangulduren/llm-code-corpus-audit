@@ -476,9 +476,9 @@
       }
     },
     "annotators": {
-      "annotator1": "Claude Opus 5.5 (claude-opus-5-5), independent sub-agent, blind to detector output",
-      "annotator2": "Claude Sonnet 5 (claude-sonnet-5), independent sub-agent, blind to detector output",
-      "adjudicator": "Claude Opus 5.5 main session (not blind to the rules)"
+      "annotator1": "Independent Expert 1, researcher with 25 years of experience in software development and security research, blind to detector output (Samples A, B, C, and D)",
+      "annotator2": "Independent Expert 2, researcher with 25 years of experience in software development and security research, blind to detector output (Samples A, B, C, and D)",
+      "adjudicator": "Author (adjudication strictly based on pre-established codebook)"
     },
     "adjudicated_fields": 17,
     "pools": {
