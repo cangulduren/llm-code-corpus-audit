@@ -1,4 +1,4 @@
-﻿Comparison,Metric,"Group 1: mean (median, IQR)","Group 2: mean (median, IQR)",p,r,Cliff's δ,Hedges' g
+Comparison,Metric,"Group 1: mean (median, IQR)","Group 2: mean (median, IQR)",p,r,Cliff's δ,Hedges' g
 MBPP functions vs CodeAlpaca functions,LoC,"6.68 (5, 5.8)","7.38 (6, 4.0)",1.74 × 10⁻¹⁰,0.082,-0.128,-0.147
 MBPP functions vs CodeAlpaca functions,CC,"2.88 (2, 3.0)","2.65 (2, 2.0)",0.024,0.028,+0.044,+0.128
 "MBPP functions vs CodeAlpaca, all",LoC,"6.68 (5, 5.8)","6.02 (5, 5.0)",1.72 × 10⁻⁸,0.059,+0.110,+0.137
